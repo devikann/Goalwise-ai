@@ -1,0 +1,10 @@
+{
+  "name": "GoalWise AI",
+  "description": "Voice-first financial planning agent that negotiates trade-offs when money goals compete, computes deterministic savings math, and simulates scenarios.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

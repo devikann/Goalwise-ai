@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with monthly budget and currency preferences",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The unique Firebase Auth UID of the user"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "User email address"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "User display name"
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "description": "Monthly savings allocation budget"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "User preferred currency code"
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["userId", "monthlyBudget"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Financial goal tracking object",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Unique identifier of the goal"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Owner user UID"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Goal name"
+        },
+        "target_amount": {
+          "type": "number",
+          "description": "Target financial sum"
+        },
+        "current_amount": {
+          "type": "number",
+          "description": "Currently accumulated sum"
+        },
+        "target_date": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Target target date (YYYY-MM-DD)"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"],
+          "description": "Goal priority level"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["safety_net", "electronics", "travel", "vehicle", "education", "housing", "lifestyle", "other"],
+          "description": "Category of goal"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "completed", "archived"],
+          "description": "Lifecycle status of goal"
+        },
+        "monthly_required": {
+          "type": "number",
+          "description": "Calculated monthly contribution required"
+        },
+        "months_remaining": {
+          "type": "number",
+          "description": "Months left to target date"
+        },
+        "on_track": {
+          "type": "boolean",
+          "description": "Whether goal is on track"
+        },
+        "projected_completion_date": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Estimated completion date"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Created at timestamp"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "User notes"
+        }
+      },
+      "required": ["id", "userId", "name", "target_amount", "current_amount", "target_date", "priority", "category", "status"]
+    },
+    "Contribution": {
+      "title": "Contribution",
+      "description": "Contribution log entry for a goal",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Unique identifier of contribution"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Owner user UID"
+        },
+        "goal_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Target goal ID"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Contribution deposit amount"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Contribution date"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional note"
+        }
+      },
+      "required": ["id", "userId", "goal_id", "amount", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User financial profile"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Subcollection of financial goals belonging to the user"
+    },
+    "/users/{userId}/contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/Contribution" },
+      "description": "Subcollection of goal contributions made by the user"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common security helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Health / connection test doc
+    match /test/{docId} {
+      allow read: if true;
+    }
+
+    // User Profile Validation
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.monthlyBudget is number && data.monthlyBudget >= 0 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             (!('currency' in data) || (data.currency is string && data.currency.size() <= 8));
+    }
+
+    // Goal Validation
+    function isValidGoal(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 128 &&
+             data.target_amount is number && data.target_amount > 0 &&
+             data.current_amount is number && data.current_amount >= 0 &&
+             data.target_date is string && data.target_date.size() <= 32 &&
+             data.priority in ['critical', 'high', 'medium', 'low'] &&
+             data.category in ['safety_net', 'electronics', 'travel', 'vehicle', 'education', 'housing', 'lifestyle', 'other'] &&
+             data.status in ['active', 'paused', 'completed', 'archived'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // Contribution Validation
+    function isValidContribution(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.goal_id is string && data.goal_id.size() <= 128 &&
+             data.amount is number && data.amount > 0 &&
+             data.date is string && data.date.size() <= 32 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500));
+    }
+
+    // Root user documents & subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming()) && incoming().userId == userId;
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming()) && incoming().userId == existing().userId;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Goals subcollection
+      match /goals/{goalId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming()) && incoming().userId == userId;
+        allow update: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming()) && incoming().userId == userId && incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // Contributions subcollection
+      match /contributions/{contributionId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(contributionId) && isValidContribution(incoming()) && incoming().userId == userId;
+        allow update: if isOwner(userId) && isValidId(contributionId) && isValidContribution(incoming()) && incoming().userId == userId && incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(contributionId);
+      }
+    }
+  }
+}
