@@ -194,7 +194,7 @@ CREATE TABLE settings (
 
 ---
 
-## 🎙️ Assessment Demo Script Walkthrough
+## 🎙️ Demo Script Walkthrough
 
 For evaluating GoalWise AI, follow this 5-step demonstration flow:
 
@@ -230,6 +230,8 @@ For evaluating GoalWise AI, follow this 5-step demonstration flow:
 - **Frontend**: React 19, TypeScript, Tailwind CSS, Motion animations, Lucide icons, Canvas-Confetti, Recharts.
 - **Backend**: Express 4, Node.js, `@google/genai` (Gemini 3.7 Flash & Gemini TTS), `sql.js` (WebAssembly SQLite).
 - **Audio**: Web Audio API waveform visualizer, MediaRecorder WebM streaming, client-side fallback SpeechSynthesis.
+- **Development environment**: VS Code deployed on Firebase Hosting.
+- **AI tools/platforms used**: Claude, Gemini API Key,
 
 ---
 
