@@ -120,18 +120,13 @@ export class VoiceController {
         this.speechRecognition.interimResults = true;
         this.speechRecognition.lang = 'en-US';
 
-        let accumulated = '';
         this.speechRecognition.onresult = (event: any) => {
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-              accumulated += (accumulated ? ' ' : '') + transcript;
-            } else {
-              interim += transcript;
-            }
+          let completeText = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const transcript = event.results[i][0]?.transcript || '';
+            completeText += (completeText ? ' ' : '') + transcript;
           }
-          const full = (accumulated + ' ' + interim).trim();
+          const full = completeText.replace(/\s+/g, ' ').trim();
           this.latestTranscript = full;
           onInterimTranscript(full);
         };
