@@ -284,7 +284,7 @@ export default function App() {
       setInterimTranscript('');
       try {
         const audioResult = await voiceControllerRef.current.stopRecording();
-        const candidateText = capturedInterim.trim() || (audioResult.transcript && audioResult.transcript.trim()) || '';
+        const candidateText = (audioResult.transcript && audioResult.transcript.trim()) || capturedInterim.trim() || '';
         
         if (candidateText) {
           handleSendMessage(candidateText);
