@@ -13,6 +13,10 @@ import {
   computeFinancialSummary,
   addMonthsToDate,
 } from './mathEngine.ts';
+import {
+  parseSpokenAmount,
+  parseSpokenDuration,
+} from './formatters.ts';
 
 const LOCAL_STORAGE_KEY_GOALS = 'goalwise_goals_data';
 const LOCAL_STORAGE_KEY_CONTRIBS = 'goalwise_contributions_data';
@@ -115,8 +119,11 @@ export function processClientAgentMessage(
   let negotiationProposal: NegotiationProposal | undefined = undefined;
   let reply = '';
 
-  // Helper: Extract currency amount
+  // Helper: Extract currency amount using advanced spoken parser
   const extractAmount = (str: string): number | null => {
+    const spoken = parseSpokenAmount(str);
+    if (spoken !== null && spoken > 0) return spoken;
+
     const lakhMatch = str.match(/(\d+(?:\.\d+)?)\s*(?:lakh|lakhs|lac|lacs)/i);
     if (lakhMatch) return Math.round(parseFloat(lakhMatch[1]) * 100000);
 
@@ -132,8 +139,11 @@ export function processClientAgentMessage(
     return null;
   };
 
-  // Helper: Extract timeline months
+  // Helper: Extract timeline months using advanced spoken parser
   const extractMonths = (str: string): number | null => {
+    const spoken = parseSpokenDuration(str);
+    if (spoken !== null && spoken > 0) return spoken;
+
     const monthMatch = str.match(/(\d+)\s*(?:months?|mo|m)/i);
     if (monthMatch) return parseInt(monthMatch[1], 10);
 
@@ -245,8 +255,14 @@ ${negotiationProposal.paused_goals.length > 0 ? `- **Paused**: ${negotiationProp
       reply = `Great news! Your **₹${updatedBudget.toLocaleString()}/month** budget fully accommodates all your active goals (total requirement: **₹${negotiationProposal.total_monthly_required.toLocaleString()}/mo**). No trade-offs or delays required.`;
     }
   } else if (isWhatIf && updatedGoals.length > 0) {
-    const delta = extractAmount(text) || 5000;
-    const targetGoal = updatedGoals[0];
+    const delta = extractAmount(text) || 2000;
+    let targetGoal = updatedGoals.find((g) =>
+      lower.includes(g.name.toLowerCase()) ||
+      (lower.includes('laptop') && g.category === 'electronics') ||
+      (lower.includes('emergency') && g.category === 'safety_net') ||
+      (lower.includes('trip') && g.category === 'travel')
+    ) || updatedGoals[0];
+
     const sim = simulateScenario(targetGoal, delta);
 
     toolExecutions.push({
@@ -259,8 +275,8 @@ ${negotiationProposal.paused_goals.length > 0 ? `- **Paused**: ${negotiationProp
 - You will finish **${sim.months_saved} months sooner**!
 - Estimated completion shifts from ${new Date(sim.current_completion_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} to **${new Date(sim.new_completion_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}**.`;
   } else if (isGoalCreation) {
-    const targetAmount = extractAmount(text) || 80000;
-    const months = extractMonths(text) || 8;
+    const targetAmount = extractAmount(text) || 50000;
+    const months = extractMonths(text) || 6;
 
     let goalName = 'New Financial Goal';
     const forMatch = text.match(/(?:for|towards|to buy|to get|on)\s+([^,.\d]+?)(?:\s+in|\s+within|\s+by|\s+with|\s+target|$)/i);
@@ -329,10 +345,16 @@ Your total active monthly savings is **₹${totalRequired.toLocaleString()}/mo**
     }
   } else if (isContribution && updatedGoals.length > 0) {
     const amount = extractAmount(text) || 5000;
-    const targetGoal = updatedGoals[0];
+    let targetGoal = updatedGoals.find((g) =>
+      lower.includes(g.name.toLowerCase()) ||
+      (lower.includes('laptop') && g.category === 'electronics') ||
+      (lower.includes('emergency') && g.category === 'safety_net') ||
+      (lower.includes('trip') && g.category === 'travel')
+    ) || updatedGoals[0];
+
     targetGoal.current_amount += amount;
     const refreshed = refreshGoalCalculations(targetGoal);
-    updatedGoals[0] = refreshed;
+    updatedGoals = updatedGoals.map((g) => (g.id === targetGoal.id ? refreshed : g));
 
     toolExecutions.push({
       name: 'log_contribution',
