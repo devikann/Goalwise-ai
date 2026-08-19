@@ -192,7 +192,6 @@ export default function App() {
     try {
       const loggedUser = await loginWithGoogle();
       if (loggedUser && goals.length > 0) {
-        // Initial sync of existing goals to Firestore
         syncGoalsToFirestore(goals).catch((err) => console.warn('Initial goal sync error:', err));
       }
     } catch (err) {
@@ -236,7 +235,6 @@ export default function App() {
       }
 
       if (!loadedGoals) {
-        // Fallback to local storage
         const local = getLocalStoredGoals();
         const localBudget = getLocalBudget();
         const localContribs = getLocalContributions();
@@ -289,7 +287,6 @@ export default function App() {
         if (candidateText) {
           handleSendMessage(candidateText);
         } else if (audioResult && audioResult.base64 && audioResult.base64.length > 50) {
-          // If browser SpeechRecognition did not catch text, transcribe via Gemini server-side
           setIsAgentThinking(true);
           try {
             const trRes = await fetch('/api/transcribe', {
@@ -319,7 +316,6 @@ export default function App() {
         console.error('Error stopping recording:', err);
       }
     } else {
-      // If agent is currently speaking, stop it first
       stopSpeaking();
       setVoiceErrorMessage(null);
 
@@ -334,7 +330,7 @@ export default function App() {
         setIsRecording(false);
         const errName = err?.name || '';
         if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-          setVoiceErrorMessage('Microphone access was blocked. Please click the camera/lock icon in your browser address bar and allow Microphone permissions, then try again.');
+          setVoiceErrorMessage('Microphone access was blocked. Please click the lock/camera icon in your browser address bar and allow Microphone permissions, then try again.');
         } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
           setVoiceErrorMessage('No microphone device found on your system. Please plug in a headset or microphone and retry.');
         } else {
@@ -430,9 +426,8 @@ export default function App() {
     }
 
     if (!handledByServer) {
-      // Fallback: Client-Side Execution Engine
       try {
-        const currentBudget = summary.monthly_savings_budget || getLocalBudget();
+        const currentBudget = summary.monthly_budget || getLocalBudget();
         const clientResult = processClientAgentMessage(text.trim(), goals, currentBudget, activeProposal);
 
         setGoals(clientResult.goals);
@@ -539,7 +534,7 @@ export default function App() {
       }
       setGoals(existing);
       saveLocalGoals(existing);
-      setSummary(computeFinancialSummary(existing, summary.monthly_savings_budget));
+      setSummary(computeFinancialSummary(existing, summary.monthly_budget));
     }
   };
 
@@ -565,7 +560,7 @@ export default function App() {
       const updated = goals.filter((g) => g.id !== goalId);
       setGoals(updated);
       saveLocalGoals(updated);
-      setSummary(computeFinancialSummary(updated, summary.monthly_savings_budget));
+      setSummary(computeFinancialSummary(updated, summary.monthly_budget));
     }
 
     const auditTurn: ConversationTurn = {
@@ -621,7 +616,7 @@ export default function App() {
       const updatedContribs = [newContrib, ...contributions];
       setContributions(updatedContribs);
       saveLocalContributions(updatedContribs);
-      setSummary(computeFinancialSummary(updated, summary.monthly_savings_budget));
+      setSummary(computeFinancialSummary(updated, summary.monthly_budget));
     }
 
     const targetGoal = Array.isArray(goals) ? goals.find((g) => g.id === goalId) : null;
@@ -737,7 +732,6 @@ export default function App() {
       console.warn('Server reset failed, performing local reset:', err);
     }
 
-    // Local fallback reset
     if (mode === 'clean') {
       setGoals([]);
       setContributions([]);
@@ -760,12 +754,10 @@ export default function App() {
   const safeGoals = Array.isArray(goals) ? goals : [];
   const filteredGoals = safeGoals
     .filter((g) => {
-      // Category / status filter
       if (selectedFilter === 'active' && g.status !== 'active') return false;
       if (selectedFilter === 'safety_net' && g.category !== 'safety_net') return false;
       if (selectedFilter === 'completed' && g.status !== 'completed' && g.current_amount < g.target_amount) return false;
 
-      // Text search
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesName = g.name.toLowerCase().includes(query);
@@ -851,7 +843,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Budget Health KPI Cards (Always in Overview & Scenarios) */}
+        {/* Budget Health KPI Cards */}
         {(currentTab === 'overview' || currentTab === 'scenarios') && (
           <div className="mb-6">
             <BudgetHealthBar
@@ -865,7 +857,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Active Trade-off Negotiation View (Prominent when active) */}
+        {/* Active Trade-off Negotiation View */}
         {activeProposal && (
           <div className="mb-6">
             <GoalNegotiationView
@@ -878,14 +870,11 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TAB 1: OVERVIEW (Balanced 2-Column Dashboard) */}
-        {/* ========================================================================= */}
+        {/* TAB 1: OVERVIEW */}
         {currentTab === 'overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left 7 Columns: Goals & Active Commitments */}
+            {/* Left 7 Columns: Goals List */}
             <div className="lg:col-span-7 space-y-4">
-              {/* Section Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
                 <div className="flex items-center gap-2">
                   <Target className="w-4 h-4 text-emerald-600" />
@@ -896,7 +885,6 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* Category Filter Pills */}
                   <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                     {(['all', 'active', 'safety_net', 'completed'] as const).map((filter) => (
                       <button
@@ -927,7 +915,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Goals Cards List */}
               {filteredGoals.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center shadow-2xs">
                   <Target className="w-8 h-8 text-slate-400 mx-auto mb-2" />
@@ -969,9 +956,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Right 5 Columns: AI Voice Assistant & Live Console */}
+            {/* Right 5 Columns: AI Voice Assistant */}
             <div className="lg:col-span-5 space-y-4">
-              {/* Voice Orb Interaction Widget */}
               <VoiceOrb
                 isRecording={isRecording}
                 isAgentThinking={isAgentThinking}
@@ -984,7 +970,6 @@ export default function App() {
                 onStopSpeaking={stopSpeaking}
               />
 
-              {/* Transcript Chat Console */}
               <TranscriptChat
                 history={history}
                 isAgentThinking={isAgentThinking}
@@ -997,14 +982,10 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TAB 2: GOALS (Full Matrix View with Search & Sort) */}
-        {/* ========================================================================= */}
+        {/* TAB 2: GOALS */}
         {currentTab === 'goals' && (
           <div className="space-y-4">
-            {/* Top Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
-              {/* Search Bar */}
               <div className="relative flex-1 max-w-md">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -1016,9 +997,7 @@ export default function App() {
                 />
               </div>
 
-              {/* Filters & Sorting */}
               <div className="flex flex-wrap items-center gap-2.5">
-                {/* Category Filter */}
                 <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                   {(['all', 'active', 'safety_net', 'completed'] as const).map((filter) => (
                     <button
@@ -1035,7 +1014,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Sort Dropdown */}
                 <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
                   <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
                   <select
@@ -1050,7 +1028,6 @@ export default function App() {
                   </select>
                 </div>
 
-                {/* Add Goal Button */}
                 <button
                   onClick={() => {
                     setEditingGoal(null);
@@ -1064,7 +1041,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Goals Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredGoals.map((goal) => {
                 const isPartNegotiation = activeProposal?.affected_goal_ids?.includes(goal.id);
@@ -1088,9 +1064,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TAB 3: AI ADVISOR (Dedicated Conversation & Voice Studio) */}
-        {/* ========================================================================= */}
+        {/* TAB 3: AI ADVISOR */}
         {currentTab === 'advisor' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-6xl mx-auto items-start">
             <div className="lg:col-span-5 space-y-4">
@@ -1146,9 +1120,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TAB 4: SCENARIOS (What-If Projections & Trade-offs) */}
-        {/* ========================================================================= */}
+        {/* TAB 4: SCENARIOS */}
         {currentTab === 'scenarios' && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-2xs">
@@ -1232,4 +1204,3 @@ export default function App() {
     </div>
   );
 }
-
